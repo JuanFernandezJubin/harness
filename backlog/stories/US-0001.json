@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.0",
+  "id": "US-0001",
+  "project_id": "adh",
+  "title": "Perfil de validación del propio harness",
+  "user_story": "Como mantenedor del harness, quiero un perfil de validación con test y build para cerrar historias con evidencia real.",
+  "status": "done",
+  "priority": "high",
+  "created_at": "2026-12-07T16:01:52.240Z",
+  "updated_at": "2026-12-07T16:06:38.317Z",
+  "created_by": "orchestrator",
+  "assigned_to": "implementer-1",
+  "depends_on": [],
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "then": "adh validate adh corre npm test y npm run build y deja report JSON con passes=true",
+      "required": true
+    }
+  ],
+  "scope": {
+    "included": [],
+    "excluded": []
+  },
+  "implementation": {
+    "approach": "vertical_slice",
+    "plan": [],
+    "changed_paths": [
+      ".harness/project.yml",
+      "progress/current.md"
+    ]
+  },
+  "verification": {
+    "profile": "default",
+    "required_checks": [],
+    "report": {
+      "schema_version": "1.0",
+      "validation_id": "VAL-0001",
+      "task_id": "US-0001",
+      "category": "project-validation",
+      "description": "Validation profile 'default' for adh",
+      "status": "passed",
+      "passes": true,
+      "steps": [
+        {
+          "id": "test",
+          "description": "npm test",
+          "status": "passed",
+          "command": "npm test",
+          "exit_code": 0,
+          "evidence": "> adh@0.1.0 test\n> tsx --test test/schema.test.ts test/registry-bootstrap.test.ts test/story.test.ts test/validate-session.test.ts test/workflow.test.ts test/mcp.test.ts test/gitops.test.ts test/improve-metrics.test.ts test/memory.test.ts test/setup.test.ts\n\nTAP version 13\n# Subtest: git inspect works on local repo and feature rejects bad names\nok 1 - git inspect works on local repo and feature rejects bad names\n  ---\n  duration_ms: 437.504326\n  ...\n# Subtest: metrics and improve proposals from blocked story\nok 2 - metrics and improve proposals from blocked story\n  ---\n  duration_ms: 394.921334\n  ...\n# Subtest: recover reports lock without auto-changing story\nok 3 - recover reports lock without auto-changing story\n  ---\n  duration_ms: 90.469648\n  ...\n# Subtest: mcp module exports serveMcp and createAdhMcpServer\nok 4 - mcp module exports serveMcp and createAdhMcpServer\n  ---\n  duration_ms: 0.897212\n  ...\n# Subtest: write tools require --writes / ADH_MCP_WRITES\nok 5 - write tools require --writes / ADH_MCP_WRITES\n  ---\n  duration_ms: 0.618382\n  ...\n# Subtest: env ADH_MCP_WRITES enables write mode\nok 6 - env ADH_MCP_WRITES enables write mode\n  ---\n  duration_ms: 0.186808\n  ...\n# Subtest: createAdhMcpServer builds in read and write modes\nok 7 - createAdhMcpServer builds in read and write modes\n  ---\n  duration_ms: 7.999979\n  ...\n# Subtest: parse and filter engram search output by project\nok 8 - parse and filter engram search output by project\n  ---\n  duration_ms: 1.745784\n  ...\n# Subtest: assertProjectScoped rejects cross-project tags\nok 9 - assertProjectScoped rejects cross-project tags\n  ---\n  duration_ms: 0.465508\n  ...\n# Subtest: searchMemory uses --project and filters foreign hits\nok 10 - searchMemory uses --project and filters foreign hits\n  ---\n  duration_ms: 1.165853\n  ...\n# Subtest: saveMemory degrades without engram binary\nok 11 - saveMemory degrades without engram binary\n  ---\n  duration_ms: 5.992768\n  ...\n# Subtest: invalid path is reported without mutation\nok 12 - invalid path is reported without mutation\n  ---\n  duration_ms: 1.354925\n  ...\n# Subtest: can register two projects and bootstrap idempotently\nok 13 - can register two projects and bootstrap idempotently\n  ---\n  duration_ms: 434.085234\n  ...\n# Subtest: duplicate project id is rejected\nok 14 - duplicate project id is rejected\n  ---\n  duration_ms: 46.743105\n  ...\n# Subtest: projects schema accepts empty registry shape\nok 15 - projects schema accepts empty registry shape\n  ---\n  duration_ms: 110.151439\n  ...\n# Subtest: story schema rejects invalid status\nok 16 - story schema rejects invalid status\n  ---\n  duration_ms: 17.302296\n  ...\n# Subtest: story schema accepts minimal valid story\nok 17 - story schema accepts minimal valid story\n  ---\n  duration_ms: 0.261668\n  ...\n# Subtest: validation schema requires passes boolean\nok 18 - validation schema requires passes boolean\n  ---\n  duration_ms: 11.832743\n  ...\n# Subtest: setup writes config and merges Cursor MCP without wiping others\nok 19 - setup writes config and merges Cursor MCP without wiping others\n  ---\n  duration_ms: 618.530725\n  ...\n# Subtest: story create/claim/transition gates\nok 20 - story create/claim/transition gates\n  ---\n  duration_ms: 269.02932\n  ...\n# Subtest: depends_on and blocker prevent claim\nok 21 - depends_on and blocker prevent claim\n  ---\n  duration_ms: 88.729185\n  ...\n# Subtest: lock file blocks concurrent claim\nok 22 - lock file blocks concurrent claim\n  ---\n  duration_ms: 52.501978\n  ...\n# Subtest: validate runs real commands and never marks dry-run as passed\nok 23 - validate runs real commands and never marks dry-run as passed\n  ---\n  duration_ms: 244.096242\n  ...\n# Subtest: context packs are project-scoped and task-specific\nok 24 - context packs are project-scoped and task-specific\n  ---\n  duration_ms: 318.242508\n  ...\n# Subtest: session start/end persist under project reports\nok 25 - session start/end persist under project reports\n  ---\n  duration_ms: 1556.055311\n  ...\n# Subtest: workf"
+        },
+        {
+          "id": "build",
+          "description": "npm run build",
+          "status": "passed",
+          "command": "npm run build",
+          "exit_code": 0,
+          "evidence": "> adh@0.1.0 build\n> tsc -p tsconfig.json"
+        }
+      ],
+      "environment": {
+        "commit": "eb09332f9d726aa741ef1a51f72dcb1367db63e0",
+        "branch": "master",
+        "runtime": "node v18.20.5"
+      },
+      "started_at": "2026-12-07T16:06:26.375Z",
+      "finished_at": "2026-12-07T16:06:34.288Z",
+      "report_path": "/home/vm-ubuntu-lts/Personal/harness/reports/validation/VAL-0001.json"
+    },
+    "review": {
+      "by": "reviewer-1",
+      "verdict": "approved",
+      "at": "2026-12-07T16:06:37.003Z",
+      "notes": "Validation profile present; evidence attached"
+    }
+  },
+  "blocker": null,
+  "result": {
+    "summary": "Declared default validation profile with npm test and npm run build in .harness/project.yml",
+    "known_issues": []
+  }
+}

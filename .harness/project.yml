@@ -1,0 +1,37 @@
+schema_version: "1.0"
+id: adh
+name: AI Development Harness
+stack:
+  languages:
+    - typescript
+  package_manager: npm
+  notes: Harness CLI/MCP local-first en TypeScript/Node.
+paths:
+  docs: docs
+  backlog: backlog
+  reports: reports
+  source: src
+  tests: test
+validation:
+  profiles:
+    default:
+      checks:
+        - id: test
+          command: npm test
+          required: true
+        - id: build
+          command: npm run build
+          required: true
+branch_model:
+  production: master
+  staging: staging
+  development: development
+  feature_base: staging
+  feature_branch_prefix: feature/
+  bugfix_branch_prefix: fix/
+context:
+  exclude:
+    - node_modules
+    - dist
+    - .git
+    - coverage

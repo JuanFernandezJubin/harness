@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "session_id": "SES-2026-12-07T16-01-57-247Z",
+  "project_id": "adh",
+  "task": "implementation",
+  "story_id": "US-0001",
+  "started_at": "2026-12-07T16:01:57.247Z",
+  "ended_at": "2026-12-07T16:06:43.320Z",
+  "status": "closed",
+  "memory_mode": "engram",
+  "memory_hits": [],
+  "context_roles": [
+    "agent-entry",
+    "project-config",
+    "brief",
+    "requirements",
+    "architecture",
+    "open-questions",
+    "conventions",
+    "verification",
+    "progress",
+    "backlog"
+  ],
+  "summary": "Closed US-0001 with validation profile and done gate",
+  "memory_saved": true
+}

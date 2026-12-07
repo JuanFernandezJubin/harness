@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "story_id": "US-0001",
+  "project_id": "adh",
+  "updated_at": "2026-12-07T16:06:25.155Z",
+  "agent": "implementer-1",
+  "summary": "Declared default validation profile with npm test and npm run build in .harness/project.yml",
+  "changed_paths": [
+    ".harness/project.yml",
+    "progress/current.md"
+  ],
+  "commands": [],
+  "known_issues": []
+}
