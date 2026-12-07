@@ -80,6 +80,14 @@ export interface ProjectConfig {
     >;
   };
   branch_model?: Partial<BranchModel>;
+  promotion_policy?: {
+    default_pr_target?: string;
+    allowed_pr_targets?: string[];
+    require_human_approval?: Array<
+      "push" | "merge" | "deploy" | "force_push" | "reset_hard"
+    >;
+    notes?: string[];
+  };
   context?: {
     exclude?: string[];
   };

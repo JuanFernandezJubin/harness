@@ -34,6 +34,7 @@ import {
 } from "./story.js";
 import type { Priority, StoryStatus } from "./types.js";
 import { runValidation } from "./validate.js";
+import { getAgentContract, listAgentContracts } from "./agents.js";
 import { createFeatureBranch, inspectGit } from "./gitops.js";
 import {
   convertProposalToStory,
@@ -42,6 +43,11 @@ import {
 } from "./improve.js";
 import { collectMetrics } from "./metrics.js";
 import { serveMcp } from "./mcp.js";
+import {
+  assertHumanApproval,
+  assertPrTargetAllowed,
+  getPromotionPolicy,
+} from "./policy.js";
 import { inspectRecovery } from "./recover.js";
 import { getWorkflowStatus, prepareAssistedWork } from "./workflow.js";
 
@@ -73,10 +79,15 @@ Usage:
 
   adh validate <project-id> [--profile <name>] [--story <id>] [--dry-run] [--home] [--json]
   adh workflow status <project-id> [--home] [--json]
-  adh workflow prepare <project-id> <story-id> [--task <t>] [--home] [--json]
+  adh workflow prepare <project-id> <story-id> [--role <r>] [--task <t>] [--home] [--json]
+  adh agents list [--json]
+  adh agents show <role> [--json]
   adh mcp serve [--writes] [--home <path>]
   adh git status <project-id> [--home] [--json]
   adh git feature <project-id> --name <feature/x> [--worktree <path>] [--home] [--json]
+  adh git policy <project-id> [--home] [--json]
+  adh git check-target <project-id> --target <branch> [--home] [--json]
+  adh git require-approval <action> [--approved] [--json]
   adh metrics <project-id> [--stale-hours <n>] [--home] [--json]
   adh recover status <project-id> [--stale-hours <n>] [--home] [--json]
   adh improve propose <project-id> [--stale-hours <n>] [--home] [--json]
@@ -748,6 +759,42 @@ async function main(): Promise<void> {
     usage();
   }
 
+  if (cmd === "agents") {
+    const sub = argv[1];
+    if (sub === "list") {
+      const roles = listAgentContracts();
+      if (asJson) printJson({ roles });
+      else {
+        for (const role of roles) {
+          process.stdout.write(
+            `${role.id}\twrite=${role.permissions.write_code}\t${role.title}\n`,
+          );
+        }
+      }
+      return;
+    }
+    if (sub === "show") {
+      const role = argv[2];
+      if (!role) fail("agents show requires <role>");
+      try {
+        const contract = getAgentContract(role);
+        if (asJson) printJson(contract);
+        else {
+          process.stdout.write(`${contract.id} — ${contract.title}\n`);
+          process.stdout.write(`may: ${contract.may.join("; ")}\n`);
+          process.stdout.write(`may_not: ${contract.may_not.join("; ")}\n`);
+          process.stdout.write(
+            `perms: write_code=${contract.permissions.write_code} approve_own=${contract.permissions.approve_own_work} push_or_merge=${contract.permissions.push_or_merge}\n`,
+          );
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    usage();
+  }
+
   if (cmd === "git") {
     const sub = argv[1];
     if (sub === "status") {
@@ -788,6 +835,68 @@ async function main(): Promise<void> {
       }
       return;
     }
+    if (sub === "policy") {
+      const projectId = argv[2];
+      if (!projectId) fail("git policy requires <project-id>");
+      try {
+        const policy = getPromotionPolicy(projectId, { home });
+        if (asJson) printJson(policy);
+        else {
+          process.stdout.write(
+            `${projectId} auto_push=${policy.auto_push} auto_merge=${policy.auto_merge} default_pr=${policy.default_pr_target}\n`,
+          );
+          process.stdout.write(
+            `allowed_pr_targets: ${policy.allowed_pr_targets.join(", ")}\n`,
+          );
+          process.stdout.write(
+            `require_human_approval: ${policy.require_human_approval.join(", ")}\n`,
+          );
+          for (const step of policy.promotion_path) {
+            process.stdout.write(
+              `  ${step.from} -> ${step.to} automated=${step.automated}\n`,
+            );
+          }
+          for (const note of policy.notes) process.stdout.write(`note: ${note}\n`);
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "check-target") {
+      const projectId = argv[2];
+      const target = flagValue(argv, "--target");
+      if (!projectId || !target) {
+        fail("git check-target requires <project-id> --target <branch>");
+      }
+      try {
+        const policy = getPromotionPolicy(projectId, { home });
+        assertPrTargetAllowed(target, policy);
+        if (asJson) printJson({ ok: true, target, policy });
+        else process.stdout.write(`ok: ${target} allowed\n`);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "require-approval") {
+      const action = argv[2] as
+        | "push"
+        | "merge"
+        | "deploy"
+        | "force_push"
+        | "reset_hard"
+        | undefined;
+      if (!action) fail("git require-approval requires <action>");
+      try {
+        assertHumanApproval(action, { humanApproved: hasFlag(argv, "--approved") });
+        if (asJson) printJson({ ok: true, action, approved: true });
+        else process.stdout.write(`ok: ${action} approved\n`);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
     usage();
   }
 
@@ -820,10 +929,13 @@ async function main(): Promise<void> {
         const pack = prepareAssistedWork(projectId, storyId, {
           home,
           task: flagValue(argv, "--task"),
+          role: flagValue(argv, "--role"),
         });
         if (asJson) printJson(pack);
         else {
-          process.stdout.write(`assisted pack for ${storyId}\n`);
+          process.stdout.write(
+            `assisted pack for ${storyId} role=${pack.role.id}\n`,
+          );
           process.stdout.write(`next: ${pack.workflow.next_action.detail}\n`);
           for (const cmdLine of pack.suggested_commands) {
             process.stdout.write(`  ${cmdLine}\n`);

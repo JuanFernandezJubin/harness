@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0",
+  "validation_id": "VAL-0002",
+  "task_id": "US-0002",
+  "category": "project-validation",
+  "description": "Validation profile 'default' for adh",
+  "status": "failed",
+  "passes": false,
+  "steps": [
+    {
+      "id": "test",
+      "description": "npm test",
+      "status": "failed",
+      "command": "npm test",
+      "exit_code": 1,
+      "evidence": "> adh@0.1.0 test\n> tsx --test 'test/*.test.ts'\n\nCould not find '/home/vm-ubuntu-lts/Personal/harness/test/*.test.ts'"
+    }
+  ],
+  "environment": {
+    "commit": "84e658840cdeada45bc65bb1e2ac5cc555fbe8cc",
+    "branch": "master",
+    "runtime": "node v18.20.5"
+  },
+  "started_at": "2026-12-07T17:35:56.998Z",
+  "finished_at": "2026-12-07T17:35:57.278Z",
+  "report_path": "/home/vm-ubuntu-lts/Personal/harness/reports/validation/VAL-0002.json"
+}

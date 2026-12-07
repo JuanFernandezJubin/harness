@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "id": "US-0002",
+  "project_id": "adh",
+  "title": "Cerrar política git, contratos de agentes y ADRs Fase 0",
+  "user_story": "Como mantenedor del harness, quiero política de promoción configurable, contratos de roles y ADRs propuestos para cerrar los gaps del plan sin inventar aprobaciones.",
+  "status": "done",
+  "priority": "high",
+  "created_at": "2026-12-07T17:35:25.448Z",
+  "updated_at": "2026-12-07T17:36:46.634Z",
+  "created_by": "orchestrator",
+  "assigned_to": "implementer-1",
+  "depends_on": [],
+  "acceptance_criteria": [
+    {
+      "id": "AC-1",
+      "then": "adh agents list/show y workflow prepare --role exponen contratos",
+      "required": true
+    }
+  ],
+  "scope": {
+    "included": [],
+    "excluded": []
+  },
+  "implementation": {
+    "approach": "vertical_slice",
+    "plan": [],
+    "changed_paths": []
+  },
+  "verification": {
+    "profile": "default",
+    "required_checks": [],
+    "report": {
+      "schema_version": "1.0",
+      "validation_id": "VAL-0004",
+      "task_id": "US-0002",
+      "category": "project-validation",
+      "description": "Validation profile 'default' for adh",
+      "status": "passed",
+      "passes": true,
+      "steps": [
+        {
+          "id": "test",
+          "description": "npm test",
+          "status": "passed",
+          "command": "npm test",
+          "exit_code": 0,
+          "evidence": "> adh@0.1.0 test\n> tsx --test test/*.test.ts\n\nTAP version 13\n# Subtest: agent contracts expose differentiated permissions\nok 1 - agent contracts expose differentiated permissions\n  ---\n  duration_ms: 1.118084\n  ...\n# Subtest: promotion policy blocks auto actions and unknown PR targets\nok 2 - promotion policy blocks auto actions and unknown PR targets\n  ---\n  duration_ms: 445.182106\n  ...\n# Subtest: git inspect works on local repo and feature rejects bad names\nok 3 - git inspect works on local repo and feature rejects bad names\n  ---\n  duration_ms: 232.922598\n  ...\n# Subtest: metrics and improve proposals from blocked story\nok 4 - metrics and improve proposals from blocked story\n  ---\n  duration_ms: 192.939613\n  ...\n# Subtest: recover reports lock without auto-changing story\nok 5 - recover reports lock without auto-changing story\n  ---\n  duration_ms: 44.293025\n  ...\n# Subtest: mcp module exports serveMcp and createAdhMcpServer\nok 6 - mcp module exports serveMcp and createAdhMcpServer\n  ---\n  duration_ms: 0.867237\n  ...\n# Subtest: write tools require --writes / ADH_MCP_WRITES\nok 7 - write tools require --writes / ADH_MCP_WRITES\n  ---\n  duration_ms: 0.887173\n  ...\n# Subtest: env ADH_MCP_WRITES enables write mode\nok 8 - env ADH_MCP_WRITES enables write mode\n  ---\n  duration_ms: 0.279571\n  ...\n# Subtest: createAdhMcpServer builds in read and write modes\nok 9 - createAdhMcpServer builds in read and write modes\n  ---\n  duration_ms: 7.002058\n  ...\n# Subtest: parse and filter engram search output by project\nok 10 - parse and filter engram search output by project\n  ---\n  duration_ms: 1.300353\n  ...\n# Subtest: assertProjectScoped rejects cross-project tags\nok 11 - assertProjectScoped rejects cross-project tags\n  ---\n  duration_ms: 0.455448\n  ...\n# Subtest: searchMemory uses --project and filters foreign hits\nok 12 - searchMemory uses --project and filters foreign hits\n  ---\n  duration_ms: 2.15726\n  ...\n# Subtest: saveMemory degrades without engram binary\nok 13 - saveMemory degrades without engram binary\n  ---\n  duration_ms: 6.360745\n  ...\n# Subtest: invalid path is reported without mutation\nok 14 - invalid path is reported without mutation\n  ---\n  duration_ms: 1.05154\n  ...\n# Subtest: can register two projects and bootstrap idempotently\nok 15 - can register two projects and bootstrap idempotently\n  ---\n  duration_ms: 278.505737\n  ...\n# Subtest: duplicate project id is rejected\nok 16 - duplicate project id is rejected\n  ---\n  duration_ms: 36.646525\n  ...\n# Subtest: projects schema accepts empty registry shape\nok 17 - projects schema accepts empty registry shape\n  ---\n  duration_ms: 76.683058\n  ...\n# Subtest: story schema rejects invalid status\nok 18 - story schema rejects invalid status\n  ---\n  duration_ms: 16.540125\n  ...\n# Subtest: story schema accepts minimal valid story\nok 19 - story schema accepts minimal valid story\n  ---\n  duration_ms: 0.312282\n  ...\n# Subtest: validation schema requires passes boolean\nok 20 - validation schema requires passes boolean\n  ---\n  duration_ms: 8.45141\n  ...\n# Subtest: setup writes config and merges Cursor MCP without wiping others\nok 21 - setup writes config and merges Cursor MCP without wiping others\n  ---\n  duration_ms: 541.081476\n  ...\n# Subtest: story create/claim/transition gates\nok 22 - story create/claim/transition gates\n  ---\n  duration_ms: 242.914809\n  ...\n# Subtest: depends_on and blocker prevent claim\nok 23 - depends_on and blocker prevent claim\n  ---\n  duration_ms: 62.922774\n  ...\n# Subtest: lock file blocks concurrent claim\nok 24 - lock file blocks concurrent claim\n  ---\n  duration_ms: 27.189931\n  ...\n# Subtest: validate runs real commands and never marks dry-run as passed\nok 25 - validate runs real commands and never marks dry-run as passed\n  ---\n  duration_ms: 193.493667\n  ...\n# Subtest: context packs are project-scoped and task-specific\nok 26 - context packs are project-scoped and task-specific\n  ---\n  duration_ms: 282.284078\n  ...\n# Subtest: session start/end persist under project repo"
+        },
+        {
+          "id": "build",
+          "description": "npm run build",
+          "status": "passed",
+          "command": "npm run build",
+          "exit_code": 0,
+          "evidence": "> adh@0.1.0 build\n> tsc -p tsconfig.json"
+        }
+      ],
+      "environment": {
+        "commit": "84e658840cdeada45bc65bb1e2ac5cc555fbe8cc",
+        "branch": "master",
+        "runtime": "node v18.20.5"
+      },
+      "started_at": "2026-12-07T17:36:34.945Z",
+      "finished_at": "2026-12-07T17:36:41.587Z",
+      "report_path": "/home/vm-ubuntu-lts/Personal/harness/reports/validation/VAL-0004.json"
+    },
+    "review": {
+      "by": "reviewer-1",
+      "verdict": "approved",
+      "at": "2026-12-07T17:36:45.331Z",
+      "notes": "Contracts, policy gates, ADRs proposed-only; validate VAL evidence present."
+    }
+  },
+  "blocker": null,
+  "result": {
+    "summary": "Added agent role contracts, promotion_policy CLI, Fase 0 ADRs (proposed), MCP read tools, and tests.",
+    "known_issues": []
+  }
+}

@@ -29,6 +29,20 @@ branch_model:
   feature_base: staging
   feature_branch_prefix: feature/
   bugfix_branch_prefix: fix/
+promotion_policy:
+  default_pr_target: staging
+  allowed_pr_targets:
+    - staging
+    - development
+  require_human_approval:
+    - push
+    - merge
+    - deploy
+    - force_push
+    - reset_hard
+  notes:
+    - Feature branches base on origin/staging only.
+    - No auto push/merge/deploy from adh.
 context:
   exclude:
     - node_modules

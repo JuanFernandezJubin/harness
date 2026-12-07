@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { getAgentContract, listAgentContracts } from "./agents.js";
 import { buildContextPack, buildProjectContext } from "./context.js";
 import {
   convertProposalToStory,
@@ -18,6 +19,7 @@ import {
   resolveMcpPolicy,
   type McpPolicy,
 } from "./mcp-permissions.js";
+import { getPromotionPolicy } from "./policy.js";
 import { findProject, listProjects, loadRegistry } from "./registry.js";
 import { endSession, startSession } from "./session.js";
 import {
@@ -32,7 +34,7 @@ import {
   writeStoryReport,
 } from "./story.js";
 import { runValidation } from "./validate.js";
-import { getWorkflowStatus } from "./workflow.js";
+import { getWorkflowStatus, prepareAssistedWork } from "./workflow.js";
 
 function text(data: unknown) {
   return {
@@ -138,6 +140,48 @@ export function createAdhMcpServer(opts: {
       inputSchema: { project_id: z.string() },
     },
     async ({ project_id }) => text(getWorkflowStatus(project_id, { home })),
+  );
+
+  server.registerTool(
+    "harness_workflow_prepare",
+    {
+      description: "Prepare assisted work pack for a story and role",
+      inputSchema: {
+        project_id: z.string(),
+        story_id: z.string(),
+        role: z.string().optional(),
+        task: z.string().optional(),
+      },
+    },
+    async ({ project_id, story_id, role, task }) =>
+      text(prepareAssistedWork(project_id, story_id, { home, role, task })),
+  );
+
+  server.registerTool(
+    "harness_agents_list",
+    {
+      description: "List agent role contracts and permissions",
+      inputSchema: {},
+    },
+    async () => text({ roles: listAgentContracts() }),
+  );
+
+  server.registerTool(
+    "harness_agents_show",
+    {
+      description: "Show one agent role contract",
+      inputSchema: { role: z.string() },
+    },
+    async ({ role }) => text(getAgentContract(role)),
+  );
+
+  server.registerTool(
+    "harness_git_policy",
+    {
+      description: "Show promotion/PR policy (never auto push/merge)",
+      inputSchema: { project_id: z.string() },
+    },
+    async ({ project_id }) => text(getPromotionPolicy(project_id, { home })),
   );
 
   server.registerTool(

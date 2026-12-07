@@ -31,5 +31,6 @@ test("workflow status points to claim when pending exists", () => {
   assert.equal(status.next_action.story_id, story.id);
   const pack = prepareAssistedWork("wf", story.id, { home });
   assert.equal(pack.mode, "assisted");
+  assert.equal(pack.role.id, "implementer");
   assert.ok(pack.suggested_commands.length > 0);
 });

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "validation_id": "VAL-0003",
+  "task_id": "US-0002",
+  "category": "project-validation",
+  "description": "Validation profile 'default' for adh",
+  "status": "passed",
+  "passes": true,
+  "steps": [
+    {
+      "id": "test",
+      "description": "npm test",
+      "status": "passed",
+      "command": "npm test",
+      "exit_code": 0,
+      "evidence": "> adh@0.1.0 test\n> tsx --test test\n\nTAP version 13\n1..0\n# tests 0\n# suites 0\n# pass 0\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 8.013604"
+    },
+    {
+      "id": "build",
+      "description": "npm run build",
+      "status": "passed",
+      "command": "npm run build",
+      "exit_code": 0,
+      "evidence": "> adh@0.1.0 build\n> tsc -p tsconfig.json"
+    }
+  ],
+  "environment": {
+    "commit": "84e658840cdeada45bc65bb1e2ac5cc555fbe8cc",
+    "branch": "master",
+    "runtime": "node v18.20.5"
+  },
+  "started_at": "2026-12-07T17:36:05.545Z",
+  "finished_at": "2026-12-07T17:36:08.463Z",
+  "report_path": "/home/vm-ubuntu-lts/Personal/harness/reports/validation/VAL-0003.json"
+}

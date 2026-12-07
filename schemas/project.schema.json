@@ -87,6 +87,28 @@
         "bugfix_branch_prefix": { "type": "string" }
       }
     },
+    "promotion_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default_pr_target": { "type": "string" },
+        "allowed_pr_targets": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "require_human_approval": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["push", "merge", "deploy", "force_push", "reset_hard"]
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
     "context": {
       "type": "object",
       "additionalProperties": true,

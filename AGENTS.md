@@ -88,7 +88,9 @@ npx tsx src/cli.ts validate adh --story US-XXXX
 npx tsx src/cli.ts story transition adh US-XXXX --to review
 npx tsx src/cli.ts story review adh US-XXXX --by reviewer-1 --verdict approved
 npx tsx src/cli.ts workflow status adh
-npx tsx src/cli.ts workflow prepare adh US-XXXX
+npx tsx src/cli.ts workflow prepare adh US-XXXX --role implementer
+npx tsx src/cli.ts agents list
+npx tsx src/cli.ts git policy adh
 npx tsx src/cli.ts session start adh --task implementation --story US-XXXX
 ```
 

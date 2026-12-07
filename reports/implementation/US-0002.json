@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "story_id": "US-0002",
+  "project_id": "adh",
+  "updated_at": "2026-12-07T17:36:42.862Z",
+  "agent": "implementer-1",
+  "summary": "Added agent role contracts, promotion_policy CLI, Fase 0 ADRs (proposed), MCP read tools, and tests.",
+  "changed_paths": [],
+  "commands": [],
+  "known_issues": []
+}

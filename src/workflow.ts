@@ -1,3 +1,8 @@
+import {
+  buildAssistedHandoff,
+  getAgentContract,
+  type AgentRoleId,
+} from "./agents.js";
 import { buildContextPack } from "./context.js";
 import { getMemoryStatus } from "./memory.js";
 import { listStories, type UserStory } from "./story.js";
@@ -71,17 +76,40 @@ export function getWorkflowStatus(
 export function prepareAssistedWork(
   projectId: string,
   storyId: string,
-  opts: { home?: string; task?: string } = {},
+  opts: { home?: string; task?: string; role?: string } = {},
 ) {
+  const roleId = (opts.role ?? "implementer") as AgentRoleId | string;
+  const contract = getAgentContract(roleId);
+  const task = opts.task ?? contract.default_task;
   const status = getWorkflowStatus(projectId, opts);
   const pack = buildContextPack(projectId, {
     home: opts.home,
-    task: opts.task ?? "implementation",
+    task,
     storyId,
   });
+  const handoff = buildAssistedHandoff(roleId);
+
+  const suggested_commands =
+    contract.id === "reviewer"
+      ? [
+          `adh story show ${projectId} ${storyId}`,
+          `adh validate ${projectId} --story ${storyId}`,
+          `adh story review ${projectId} ${storyId} --by reviewer-1 --verdict approved`,
+        ]
+      : [
+          `adh story show ${projectId} ${storyId}`,
+          `adh session start ${projectId} --task ${task} --story ${storyId}`,
+          `adh story claim ${projectId} ${storyId} --agent ${contract.id}-1`,
+          `adh validate ${projectId} --story ${storyId}`,
+          `adh story transition ${projectId} ${storyId} --to review`,
+          `adh story review ${projectId} ${storyId} --by reviewer-1 --verdict approved`,
+        ];
+
   return {
     mode: "assisted" as const,
-    note: "Orchestrator prepares the pack; a human or separate agent executes it.",
+    note: handoff.note,
+    role: contract,
+    runtime: handoff,
     workflow: status,
     context: {
       task: pack.task,
@@ -89,13 +117,6 @@ export function prepareAssistedWork(
       read_if_needed: pack.read_if_needed,
       active_stories: pack.active_stories,
     },
-    suggested_commands: [
-      `adh story show ${projectId} ${storyId}`,
-      `adh session start ${projectId} --task implementation --story ${storyId}`,
-      `adh story claim ${projectId} ${storyId} --agent implementer-1`,
-      `adh validate ${projectId} --story ${storyId}`,
-      `adh story transition ${projectId} ${storyId} --to review`,
-      `adh story review ${projectId} ${storyId} --by reviewer-1 --verdict approved`,
-    ],
+    suggested_commands,
   };
 }
