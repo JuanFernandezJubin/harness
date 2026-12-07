@@ -25,10 +25,10 @@ npx tsx src/cli.ts context build my-app
 
 Global registry defaults to `~/.adh/projects.yml` (override with `ADH_HOME` or `--home`).
 
-## GitHub
+## Git remote
 
-This repository is personal: [JuanFernandezJubin/harness](https://github.com/JuanFernandezJubin/harness).
-Use SSH host `github-personal` (key `~/.ssh/githubpersonal`). Do not mix with Colektia remotes.
+- https://github.com/JuanFernandezJubin/harness
+- SSH: `git@github-personal:JuanFernandezJubin/harness.git` (host `github-personal`)
 
 ## Status
 
