@@ -26,6 +26,7 @@ import {
 } from "./story.js";
 import type { Priority, StoryStatus } from "./types.js";
 import { runValidation } from "./validate.js";
+import { createFeatureBranch, inspectGit } from "./gitops.js";
 import { serveMcp } from "./mcp.js";
 import { getWorkflowStatus, prepareAssistedWork } from "./workflow.js";
 
@@ -54,6 +55,8 @@ Usage:
   adh workflow status <project-id> [--home] [--json]
   adh workflow prepare <project-id> <story-id> [--task <t>] [--home] [--json]
   adh mcp serve [--home <path>]
+  adh git status <project-id> [--home] [--json]
+  adh git feature <project-id> --name <feature/x> [--worktree <path>] [--home] [--json]
 
 Env:
   ADH_HOME   Override global config directory (default: ~/.adh)
@@ -500,6 +503,49 @@ async function main(): Promise<void> {
   if (cmd === "mcp" && argv[1] === "serve") {
     await serveMcp({ home });
     return;
+  }
+
+  if (cmd === "git") {
+    const sub = argv[1];
+    if (sub === "status") {
+      const projectId = argv[2];
+      if (!projectId) fail("project id required");
+      try {
+        const status = inspectGit(projectId, { home });
+        if (asJson) printJson(status);
+        else {
+          process.stdout.write(
+            `${status.project_id} branch=${status.branch} clean=${status.clean} staging_exists=${status.staging_exists} staging_synced=${status.staging_synced}\n`,
+          );
+          for (const line of status.porcelain) process.stdout.write(`  ${line}\n`);
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "feature") {
+      const projectId = argv[2];
+      const name = flagValue(argv, "--name");
+      if (!projectId || !name) fail("git feature requires <project-id> --name <branch>");
+      try {
+        const result = createFeatureBranch(projectId, name, {
+          home,
+          worktreePath: flagValue(argv, "--worktree"),
+        });
+        if (asJson) printJson(result);
+        else {
+          process.stdout.write(
+            `created ${result.branch} from origin/staging (${result.base.slice(0, 7)})\n`,
+          );
+          if (result.worktree) process.stdout.write(`worktree: ${result.worktree}\n`);
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    usage();
   }
 
   if (cmd === "workflow") {

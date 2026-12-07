@@ -39,4 +39,6 @@ Global registry defaults to `~/.adh/projects.yml` (override with `ADH_HOME` or `
 - **Phase 5 (assisted):** `workflow status|prepare` — recommends next step; no auto-delegation yet.
 - **Phase 6 (partial):** `adh mcp serve` with read/validate tools. See `docs/mcp.md`.
 
-Pending: richer MCP write tools with permissions, git worktrees automation, marketplace bootstrap.
+- **Phase 7 (partial):** `adh git status` and `adh git feature` from `origin/staging` (optional worktree).
+
+Pending: richer MCP write permissions, PR promotion policy automation, marketplace bootstrap (Phase 8).
