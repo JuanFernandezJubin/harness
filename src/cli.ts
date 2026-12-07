@@ -26,6 +26,7 @@ import {
 } from "./story.js";
 import type { Priority, StoryStatus } from "./types.js";
 import { runValidation } from "./validate.js";
+import { serveMcp } from "./mcp.js";
 import { getWorkflowStatus, prepareAssistedWork } from "./workflow.js";
 
 function printJson(data: unknown): void {
@@ -52,6 +53,7 @@ Usage:
   adh validate <project-id> [--profile <name>] [--story <id>] [--dry-run] [--home] [--json]
   adh workflow status <project-id> [--home] [--json]
   adh workflow prepare <project-id> <story-id> [--task <t>] [--home] [--json]
+  adh mcp serve [--home <path>]
 
 Env:
   ADH_HOME   Override global config directory (default: ~/.adh)
@@ -493,6 +495,11 @@ async function main(): Promise<void> {
     } catch (err) {
       fail(err instanceof Error ? err.message : String(err));
     }
+  }
+
+  if (cmd === "mcp" && argv[1] === "serve") {
+    await serveMcp({ home });
+    return;
   }
 
   if (cmd === "workflow") {

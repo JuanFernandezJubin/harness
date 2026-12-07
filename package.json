@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
     "adh": "tsx src/cli.ts",
-    "test": "tsx --test test/schema.test.ts test/registry-bootstrap.test.ts test/story.test.ts test/validate-session.test.ts test/workflow.test.ts",
+    "test": "tsx --test test/schema.test.ts test/registry-bootstrap.test.ts test/story.test.ts test/validate-session.test.ts test/workflow.test.ts test/mcp.test.ts",
     "doctor": "tsx src/cli.ts doctor"
   },
   "engines": {
@@ -18,8 +18,10 @@
   },
   "license": "MIT",
   "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.17.1",
-    "yaml": "^2.7.0"
+    "yaml": "^2.7.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",

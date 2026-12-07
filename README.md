@@ -37,5 +37,6 @@ Global registry defaults to `~/.adh/projects.yml` (override with `ADH_HOME` or `
 - **Phase 3:** context pack by task, session start/end, Engram detect+degraded fallback.
 - **Phase 4:** `adh validate` with real commands, JSON evidence, attach to story.
 - **Phase 5 (assisted):** `workflow status|prepare` — recommends next step; no auto-delegation yet.
+- **Phase 6 (partial):** `adh mcp serve` with read/validate tools. See `docs/mcp.md`.
 
-Pending: automatic agent runtime, MCP server, git worktrees automation, marketplace bootstrap.
+Pending: richer MCP write tools with permissions, git worktrees automation, marketplace bootstrap.
