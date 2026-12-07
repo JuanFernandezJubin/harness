@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsx src/cli.ts",
     "adh": "tsx src/cli.ts",
-    "test": "tsx --test test/schema.test.ts test/registry-bootstrap.test.ts test/story.test.ts",
+    "test": "tsx --test test/schema.test.ts test/registry-bootstrap.test.ts test/story.test.ts test/validate-session.test.ts test/workflow.test.ts",
     "doctor": "tsx src/cli.ts doctor"
   },
   "engines": {

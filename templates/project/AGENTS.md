@@ -33,7 +33,12 @@ done / rework → actualizar progreso
 
 ### Triage
 
-Clasificar: `discovery`, `research`, `user_story`, `architecture`, `planning`, `implementation`, `bugfix`, `refactor`, `audit`, `maintenance`.
+Clasificar el pedido en una sola categoría:
+
+- `research` — hace falta investigar antes de decidir o construir
+- `story` — definir, partir o priorizar historias
+- `implementation` — construir o mejorar una historia ya clara
+- `bugfix` — algo existente está roto
 
 Si el pedido es ambiguo y afecta alcance o arquitectura, preguntar antes de continuar.
 

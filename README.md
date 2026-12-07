@@ -32,7 +32,10 @@ Global registry defaults to `~/.adh/projects.yml` (override with `ADH_HOME` or `
 
 ## Status
 
-- **Phase 1:** schemas, project registry, idempotent bootstrap, `adh doctor`, context map, tests.
-- **Phase 2 (partial):** user stories JSON, claim lock, transitions, backlog/story CLI.
+- **Phase 1:** schemas, registry, bootstrap, doctor, templates, tests.
+- **Phase 2:** stories JSON, depends/blocker, claim lock, report, independent review gate, CLI.
+- **Phase 3:** context pack by task, session start/end, Engram detect+degraded fallback.
+- **Phase 4:** `adh validate` with real commands, JSON evidence, attach to story.
+- **Phase 5 (assisted):** `workflow status|prepare` — recommends next step; no auto-delegation yet.
 
-Pending: validation engine, orchestrator/agents, MCP server, git worktree automation, Engram adapter.
+Pending: automatic agent runtime, MCP server, git worktrees automation, marketplace bootstrap.

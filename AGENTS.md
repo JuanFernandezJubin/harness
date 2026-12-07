@@ -33,7 +33,12 @@ done / rework → actualizar progreso y memoria
 
 ### Triage
 
-Clasificar el pedido en una o más: `discovery`, `research`, `user_story`, `architecture`, `planning`, `implementation`, `bugfix`, `refactor`, `audit`, `maintenance`, `harness_improvement`.
+Clasificar el pedido en una sola categoría:
+
+- `research` — hace falta investigar antes de decidir o construir
+- `story` — definir, partir o priorizar historias
+- `implementation` — construir o mejorar una historia ya clara
+- `bugfix` — algo existente está roto
 
 Si el pedido es ambiguo y cambia alcance o arquitectura, preguntar antes de seguir.
 
@@ -78,10 +83,16 @@ npx tsx src/cli.ts backlog list adh
 npx tsx src/cli.ts story show adh US-XXXX
 npx tsx src/cli.ts story create adh --title "..." --story "Como..., quiero... para..." --priority high --ac "..."
 npx tsx src/cli.ts story claim adh US-XXXX --agent implementer-1
+npx tsx src/cli.ts story report adh US-XXXX --summary "..."
+npx tsx src/cli.ts validate adh --story US-XXXX
 npx tsx src/cli.ts story transition adh US-XXXX --to review
+npx tsx src/cli.ts story review adh US-XXXX --by reviewer-1 --verdict approved
+npx tsx src/cli.ts workflow status adh
+npx tsx src/cli.ts workflow prepare adh US-XXXX
+npx tsx src/cli.ts session start adh --task implementation --story US-XXXX
 ```
 
-`done` exige evidencia de verificación. Un check no ejecutado nunca es `passed`.
+`done` exige `verification.report.passes=true` y review independiente distinta del implementador. Un check no ejecutado nunca es `passed`.
 
 ## Qué leer según la tarea
 
@@ -138,8 +149,8 @@ El harness puede preparar la decisión; no inventar que ya fue aprobada.
 
 ## Auto-mejora de este harness
 
-1. Crear historia `harness_improvement` (o claim una existente).
-2. Investigar solo si hay incertidumbre real.
+1. Crear o claim una historia de mejora de este repo.
+2. Si hay incertidumbre real, triage `research` primero; si no, `implementation`.
 3. Agregar test que falle o fije el contrato.
 4. Implementar el slice mínimo.
 5. Correr validaciones reales.

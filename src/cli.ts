@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import { bootstrapProject } from "./bootstrap.js";
-import { buildProjectContext } from "./context.js";
+import { buildContextPack, buildProjectContext } from "./context.js";
 import { runDoctor } from "./doctor.js";
+import { getMemoryStatus } from "./memory.js";
+import { adhHome, registryPath } from "./paths.js";
 import {
   addProject,
   findProject,
@@ -10,15 +12,21 @@ import {
   loadRegistry,
   validateProjectPath,
 } from "./registry.js";
-import { adhHome, registryPath } from "./paths.js";
+import { endSession, startSession } from "./session.js";
 import {
   claimStory,
+  clearBlocker,
   createStory,
   getStory,
   listStories,
+  reviewStory,
+  setBlocker,
   transitionStory,
+  writeStoryReport,
 } from "./story.js";
 import type { Priority, StoryStatus } from "./types.js";
+import { runValidation } from "./validate.js";
+import { getWorkflowStatus, prepareAssistedWork } from "./workflow.js";
 
 function printJson(data: unknown): void {
   process.stdout.write(`${JSON.stringify(data, null, 2)}\n`);
@@ -29,17 +37,21 @@ function usage(): never {
 
 Usage:
   adh doctor [--home <path>] [--json]
-  adh project list [--home <path>] [--json]
-  adh project show <project-id> [--home <path>] [--json]
-  adh project add --id <id> --path <dir> [--name <name>] [--description <text>] [--home <path>] [--json]
-  adh project init <project-id> [--home <path>] [--json]
-  adh project status <project-id> [--home <path>] [--json]
-  adh context build <project-id> [--home <path>] [--json]
-  adh backlog list <project-id> [--status <s>] [--priority <p>] [--home <path>] [--json]
-  adh story show <project-id> <story-id> [--home <path>] [--json]
-  adh story create <project-id> --title <t> --story <text> --priority <p> --ac <then> [--home <path>] [--json]
-  adh story claim <project-id> <story-id> --agent <name> [--home <path>] [--json]
-  adh story transition <project-id> <story-id> --to <status> [--home <path>] [--json]
+  adh memory status [--json]
+  adh init [--home <path>] [--json]
+
+  adh project list|show|add|init|status ...
+  adh context build <project-id> [--task research|story|implementation|bugfix] [--story <id>] [--home] [--json]
+
+  adh session start <project-id> [--task <t>] [--story <id>] [--home] [--json]
+  adh session end <project-id> <session-id> [--summary <text>] [--home] [--json]
+
+  adh backlog list <project-id> [--status <s>] [--priority <p>] [--home] [--json]
+  adh story show|create|claim|transition|report|blocker|review ...
+
+  adh validate <project-id> [--profile <name>] [--story <id>] [--dry-run] [--home] [--json]
+  adh workflow status <project-id> [--home] [--json]
+  adh workflow prepare <project-id> <story-id> [--task <t>] [--home] [--json]
 
 Env:
   ADH_HOME   Override global config directory (default: ~/.adh)
@@ -73,15 +85,29 @@ async function main(): Promise<void> {
   if (cmd === "doctor") {
     const checks = runDoctor({ home });
     const ok = checks.every((c) => c.ok);
-    if (asJson) {
-      printJson({ ok, checks, home: adhHome(home), registry: registryPath(home) });
-    } else {
+    if (asJson) printJson({ ok, checks, home: adhHome(home), registry: registryPath(home) });
+    else {
       for (const check of checks) {
         process.stdout.write(`${check.ok ? "PASS" : "FAIL"}  ${check.id}: ${check.message}\n`);
       }
       process.stdout.write(`\n${ok ? "doctor ok" : "doctor found issues"}\n`);
     }
     process.exit(ok ? 0 : 2);
+  }
+
+  if (cmd === "memory" && argv[1] === "status") {
+    const status = getMemoryStatus();
+    if (asJson) printJson(status);
+    else process.stdout.write(`${status.mode}: ${status.details}\n`);
+    return;
+  }
+
+  if (cmd === "init") {
+    const homeDir = adhHome(home);
+    fs.mkdirSync(homeDir, { recursive: true });
+    if (asJson) printJson({ ok: true, home: homeDir, registry: registryPath(home) });
+    else process.stdout.write(`ADH home ready: ${homeDir}\nregistry path: ${registryPath(home)}\n`);
+    return;
   }
 
   if (cmd === "project") {
@@ -94,8 +120,9 @@ async function main(): Promise<void> {
       else if (!projects.length) process.stdout.write("(no projects registered)\n");
       else {
         for (const p of projects) {
-          const mark = p.enabled === false ? "disabled" : "enabled";
-          process.stdout.write(`${p.id}\t${p.name}\t${p.path}\t${mark}\n`);
+          process.stdout.write(
+            `${p.id}\t${p.name}\t${p.path}\t${p.enabled === false ? "disabled" : "enabled"}\n`,
+          );
         }
       }
       return;
@@ -112,7 +139,6 @@ async function main(): Promise<void> {
         process.stdout.write(`${project.name} (${project.id})\n`);
         process.stdout.write(`path: ${project.path}\n`);
         process.stdout.write(`config: ${project.config_file}\n`);
-        process.stdout.write(`enabled: ${project.enabled !== false}\n`);
       }
       return;
     }
@@ -121,11 +147,14 @@ async function main(): Promise<void> {
       const id = flagValue(argv, "--id");
       const projectPath = flagValue(argv, "--path");
       if (!id || !projectPath) fail("project add requires --id and --path");
-      const name = flagValue(argv, "--name") ?? id;
-      const description = flagValue(argv, "--description") ?? "";
       try {
         const { registry, file } = addProject(
-          { id, name, description, path: projectPath },
+          {
+            id,
+            name: flagValue(argv, "--name") ?? id,
+            description: flagValue(argv, "--description") ?? "",
+            path: projectPath,
+          },
           { home },
         );
         const project = findProject(registry, id)!;
@@ -140,16 +169,14 @@ async function main(): Promise<void> {
     if (sub === "init") {
       const id = argv[2];
       if (!id) fail("project id required");
-      const registry = loadRegistry({ home });
-      const project = findProject(registry, id);
-      if (!project) fail(`unknown project: ${id}. Run: adh project add --id ${id} --path <dir>`);
+      const project = findProject(loadRegistry({ home }), id);
+      if (!project) fail(`unknown project: ${id}`);
       try {
         const result = bootstrapProject(project);
         if (asJson) printJson({ ok: true, ...result });
         else {
           process.stdout.write(`bootstrapped ${project.id} at ${result.projectPath}\n`);
           process.stdout.write(`created: ${result.created.length}\nskipped: ${result.skipped.length}\n`);
-          process.stdout.write(`config: ${result.configPath}\n`);
         }
       } catch (err) {
         fail(err instanceof Error ? err.message : String(err));
@@ -169,20 +196,14 @@ async function main(): Promise<void> {
           path_issues: pathCheck.issues,
           exists: ctx.exists,
           config_error: ctx.configError,
-          documents: ctx.documents.map((d) => ({ role: d.role, path: d.path })),
+          documents: ctx.documents,
         };
         if (asJson) printJson(payload);
         else {
           process.stdout.write(`project: ${ctx.project.id}\n`);
           process.stdout.write(`path: ${ctx.project.path} (${pathCheck.ok ? "ok" : "INVALID"})\n`);
-          if (!pathCheck.ok) {
-            for (const issue of pathCheck.issues) process.stdout.write(`  - ${issue}\n`);
-          }
           process.stdout.write(`AGENTS.md: ${ctx.exists.agentsMd}\n`);
-          process.stdout.write(`.harness: ${ctx.exists.harnessDir}\n`);
-          process.stdout.write(`backlog: ${ctx.exists.backlog}\n`);
           process.stdout.write(`config: ${ctx.configError ?? "ok"}\n`);
-          process.stdout.write(`documents: ${ctx.documents.length}\n`);
         }
       } catch (err) {
         fail(err instanceof Error ? err.message : String(err));
@@ -197,16 +218,19 @@ async function main(): Promise<void> {
     const id = argv[2];
     if (!id) fail("project id required");
     try {
-      const ctx = buildProjectContext(id, { home });
-      if (asJson) printJson(ctx);
+      const pack = buildContextPack(id, {
+        home,
+        task: flagValue(argv, "--task"),
+        storyId: flagValue(argv, "--story"),
+      });
+      if (asJson) printJson(pack);
       else {
-        process.stdout.write(`# Context map for ${ctx.project.id}\n`);
-        process.stdout.write(`path: ${ctx.project.path}\n`);
-        process.stdout.write(`config: ${ctx.configError ?? "loaded"}\n`);
-        for (const doc of ctx.documents) {
-          process.stdout.write(`- [${doc.role}] ${doc.path}\n`);
-        }
-        if (!ctx.documents.length) process.stdout.write("(no documents found yet — run project init)\n");
+        process.stdout.write(`# Context pack ${pack.project.id} (${pack.task})\n`);
+        process.stdout.write(`read now:\n`);
+        for (const doc of pack.read_now) process.stdout.write(`- [${doc.role}] ${doc.path}\n`);
+        process.stdout.write(`read if needed:\n`);
+        for (const doc of pack.read_if_needed) process.stdout.write(`- [${doc.role}] ${doc.path}\n`);
+        process.stdout.write(`active stories: ${pack.active_stories.length}\n`);
       }
     } catch (err) {
       fail(err instanceof Error ? err.message : String(err));
@@ -214,22 +238,52 @@ async function main(): Promise<void> {
     return;
   }
 
-  if (cmd === "init") {
-    // Convenience: init harness global home directory only
-    const homeDir = adhHome(home);
-    fs.mkdirSync(homeDir, { recursive: true });
-    if (asJson) printJson({ ok: true, home: homeDir, registry: registryPath(home) });
-    else process.stdout.write(`ADH home ready: ${homeDir}\nregistry path: ${registryPath(home)}\n`);
-    return;
+  if (cmd === "session") {
+    const sub = argv[1];
+    if (sub === "start") {
+      const id = argv[2];
+      if (!id) fail("project id required");
+      try {
+        const session = startSession(id, {
+          home,
+          task: flagValue(argv, "--task"),
+          storyId: flagValue(argv, "--story"),
+        });
+        if (asJson) printJson({ session });
+        else process.stdout.write(`started ${session.session_id} (memory=${session.memory_mode})\n`);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "end") {
+      const id = argv[2];
+      const sessionId = argv[3];
+      if (!id || !sessionId) fail("session end requires <project-id> <session-id>");
+      try {
+        const session = endSession(id, sessionId, {
+          home,
+          summary: flagValue(argv, "--summary"),
+        });
+        if (asJson) printJson({ session });
+        else process.stdout.write(`closed ${session.session_id}\n`);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    usage();
   }
 
   if (cmd === "backlog" && argv[1] === "list") {
     const projectId = argv[2];
     if (!projectId) fail("project id required");
-    const status = flagValue(argv, "--status") as StoryStatus | undefined;
-    const priority = flagValue(argv, "--priority") as Priority | undefined;
     try {
-      const stories = listStories(projectId, { home, status, priority });
+      const stories = listStories(projectId, {
+        home,
+        status: flagValue(argv, "--status") as StoryStatus | undefined,
+        priority: flagValue(argv, "--priority") as Priority | undefined,
+      });
       if (asJson) printJson({ stories });
       else if (!stories.length) process.stdout.write("(no stories)\n");
       else {
@@ -268,6 +322,7 @@ async function main(): Promise<void> {
       const userStory = flagValue(argv, "--story");
       const priority = flagValue(argv, "--priority") as Priority | undefined;
       const ac = flagValue(argv, "--ac");
+      const depends = flagValue(argv, "--depends-on");
       if (!title || !userStory || !priority || !ac) {
         fail("story create requires --title --story --priority --ac");
       }
@@ -282,6 +337,7 @@ async function main(): Promise<void> {
             user_story: userStory,
             priority,
             acceptance_criteria: [{ id: "AC-1", then: ac, required: true }],
+            depends_on: depends ? depends.split(",").map((s) => s.trim()).filter(Boolean) : [],
           },
           { home },
         );
@@ -327,6 +383,161 @@ async function main(): Promise<void> {
       return;
     }
 
+    if (sub === "report") {
+      const projectId = argv[2];
+      const storyId = argv[3];
+      const summary = flagValue(argv, "--summary");
+      if (!projectId || !storyId || !summary) {
+        fail("story report requires <project-id> <story-id> --summary <text>");
+      }
+      try {
+        const result = writeStoryReport(
+          projectId,
+          storyId,
+          {
+            summary,
+            agent: flagValue(argv, "--agent"),
+            changed_paths: (flagValue(argv, "--paths") ?? "")
+              .split(",")
+              .map((s) => s.trim())
+              .filter(Boolean),
+          },
+          { home },
+        );
+        if (asJson) printJson(result);
+        else process.stdout.write(`report ${result.path}\n`);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+
+    if (sub === "blocker") {
+      const projectId = argv[2];
+      const storyId = argv[3];
+      const action = argv[4];
+      if (!projectId || !storyId || !action) {
+        fail("story blocker requires <project-id> <story-id> set|clear");
+      }
+      try {
+        if (action === "set") {
+          const reason = flagValue(argv, "--reason");
+          if (!reason) fail("--reason required");
+          const story = setBlocker(projectId, storyId, reason, { home });
+          if (asJson) printJson({ story });
+          else process.stdout.write(`blocked ${story.id}: ${reason}\n`);
+        } else if (action === "clear") {
+          const story = clearBlocker(projectId, storyId, { home });
+          if (asJson) printJson({ story });
+          else process.stdout.write(`cleared blocker on ${story.id}\n`);
+        } else fail("blocker action must be set|clear");
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+
+    if (sub === "review") {
+      const projectId = argv[2];
+      const storyId = argv[3];
+      const by = flagValue(argv, "--by");
+      const verdict = flagValue(argv, "--verdict") as
+        | "approved"
+        | "changes_requested"
+        | undefined;
+      if (!projectId || !storyId || !by || !verdict) {
+        fail("story review requires <project-id> <story-id> --by <name> --verdict approved|changes_requested");
+      }
+      if (!["approved", "changes_requested"].includes(verdict)) {
+        fail("verdict must be approved|changes_requested");
+      }
+      try {
+        const story = reviewStory(
+          projectId,
+          storyId,
+          { by, verdict, notes: flagValue(argv, "--notes") },
+          { home },
+        );
+        if (asJson) printJson({ story });
+        else process.stdout.write(`${story.id} review=${verdict} by ${by} status=${story.status}\n`);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+
+    usage();
+  }
+
+  if (cmd === "validate") {
+    const projectId = argv[1];
+    if (!projectId) fail("project id required");
+    try {
+      const result = runValidation(projectId, {
+        home,
+        profile: flagValue(argv, "--profile"),
+        storyId: flagValue(argv, "--story"),
+        dryRun: hasFlag(argv, "--dry-run"),
+      });
+      if (asJson) printJson(result);
+      else {
+        process.stdout.write(
+          `${result.validation_id} status=${result.status} passes=${result.passes}\n`,
+        );
+        for (const step of result.steps) {
+          process.stdout.write(`  ${step.status}\t${step.id}\t${step.command ?? ""}\n`);
+        }
+        process.stdout.write(`report: ${result.report_path}\n`);
+      }
+      process.exit(result.passes ? 0 : 2);
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
+  }
+
+  if (cmd === "workflow") {
+    const sub = argv[1];
+    if (sub === "status") {
+      const projectId = argv[2];
+      if (!projectId) fail("project id required");
+      try {
+        const status = getWorkflowStatus(projectId, { home });
+        if (asJson) printJson(status);
+        else {
+          process.stdout.write(`project: ${status.project_id}\n`);
+          process.stdout.write(`memory: ${status.memory_mode}\n`);
+          process.stdout.write(
+            `next: ${status.next_action.kind}${status.next_action.story_id ? ` (${status.next_action.story_id})` : ""}\n`,
+          );
+          process.stdout.write(`${status.next_action.detail}\n`);
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "prepare") {
+      const projectId = argv[2];
+      const storyId = argv[3];
+      if (!projectId || !storyId) fail("workflow prepare requires <project-id> <story-id>");
+      try {
+        const pack = prepareAssistedWork(projectId, storyId, {
+          home,
+          task: flagValue(argv, "--task"),
+        });
+        if (asJson) printJson(pack);
+        else {
+          process.stdout.write(`assisted pack for ${storyId}\n`);
+          process.stdout.write(`next: ${pack.workflow.next_action.detail}\n`);
+          for (const cmdLine of pack.suggested_commands) {
+            process.stdout.write(`  ${cmdLine}\n`);
+          }
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
     usage();
   }
 
