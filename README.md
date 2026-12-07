@@ -13,7 +13,8 @@ npm install
 npm test
 npm run build
 
-# diagnose local install
+# detect/configure Engram + harness MCP for Cursor
+npx tsx src/cli.ts setup
 npx tsx src/cli.ts doctor
 
 # register and bootstrap a project (idempotent; never overwrites existing files)

@@ -80,7 +80,7 @@ test("can register two projects and bootstrap idempotently", () => {
   buildProjectContext("alpha", { home });
   assert.equal(fs.readFileSync(path.join(a, "AGENTS.md"), "utf8"), before);
 
-  const doctor = runDoctor({ home });
+  const doctor = runDoctor({ home, workstation: false });
   assert.ok(doctor.every((c) => c.ok), doctor.filter((c) => !c.ok).map((c) => c.message).join("; "));
 });
 

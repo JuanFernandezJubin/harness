@@ -1,9 +1,19 @@
 # Operación y troubleshooting — ADH
 
+## Primer arranque
+
+```bash
+npx tsx src/cli.ts setup
+npx tsx src/cli.ts doctor
+```
+
+`setup` crea `~/.adh/config.yml` y, si hace falta, agrega/actualiza en `~/.cursor/mcp.json` los servers `engram` y `adh` (sin borrar otros MCP). Si Engram no está instalado, lo indica y no inventa el binario.
+
 ## Comandos útiles
 
 ```bash
 npx tsx src/cli.ts doctor
+npx tsx src/cli.ts setup --check
 npx tsx src/cli.ts metrics <project-id>
 npx tsx src/cli.ts recover status <project-id>
 npx tsx src/cli.ts improve propose <project-id>

@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { bootstrapProject } from "./bootstrap.js";
 import { buildContextPack, buildProjectContext } from "./context.js";
 import { runDoctor } from "./doctor.js";
+import { runSetup } from "./setup.js";
 import {
   getMemoryContext,
   getMemoryStatus,
@@ -53,6 +54,7 @@ function usage(): never {
 
 Usage:
   adh doctor [--home <path>] [--json]
+  adh setup [--check] [--cursor-mcp <path>] [--no-writes] [--home <path>] [--json]
   adh memory status [--json]
   adh memory search <project-id> --query <text> [--limit N] [--type <t>] [--json]
   adh memory context <project-id> [--query <text>] [--json]
@@ -119,8 +121,38 @@ async function main(): Promise<void> {
         process.stdout.write(`${check.ok ? "PASS" : "FAIL"}  ${check.id}: ${check.message}\n`);
       }
       process.stdout.write(`\n${ok ? "doctor ok" : "doctor found issues"}\n`);
+      if (!ok) {
+        process.stdout.write("hint: npx tsx src/cli.ts setup\n");
+      }
     }
     process.exit(ok ? 0 : 2);
+  }
+
+  if (cmd === "setup") {
+    try {
+      const report = runSetup({
+        home,
+        cursorMcpPath: flagValue(argv, "--cursor-mcp"),
+        apply: !hasFlag(argv, "--check"),
+        writes: !hasFlag(argv, "--no-writes"),
+      });
+      if (asJson) printJson(report);
+      else {
+        process.stdout.write(`config: ${report.config_path}\n`);
+        for (const action of report.actions) process.stdout.write(`- ${action}\n`);
+        for (const check of report.checks) {
+          process.stdout.write(`${check.ok ? "PASS" : "FAIL"}  ${check.id}: ${check.message}\n`);
+        }
+        process.stdout.write(
+          report.ok
+            ? "\nsetup ok — reiniciá/recargá MCP en Cursor si hace falta\n"
+            : "\nsetup incomplete\n",
+        );
+      }
+      process.exit(report.ok ? 0 : 2);
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
   }
 
   if (cmd === "memory") {

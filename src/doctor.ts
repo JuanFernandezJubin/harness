@@ -1,13 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
+import { configPath, loadConfig } from "./config.js";
 import { adhHome, packageRoot, registryPath, schemasDir, templatesDir } from "./paths.js";
 import { loadRegistry, validateProjectPath } from "./registry.js";
 import { getValidator } from "./schema.js";
+import { inspectRuntimeSetup } from "./setup.js";
 import type { DoctorCheck } from "./types.js";
 
-export function runDoctor(opts: { home?: string } = {}): DoctorCheck[] {
+export function runDoctor(
+  opts: { home?: string; workstation?: boolean } = {},
+): DoctorCheck[] {
   const checks: DoctorCheck[] = [];
   const root = packageRoot();
+  const workstation = opts.workstation !== false;
 
   checks.push({
     id: "node-version",
@@ -28,6 +33,7 @@ export function runDoctor(opts: { home?: string } = {}): DoctorCheck[] {
     "story.schema.json",
     "validation.schema.json",
     "research.schema.json",
+    "config.schema.json",
   ];
   for (const name of schemaNames) {
     const file = path.join(schemasDir(), name);
@@ -88,6 +94,36 @@ export function runDoctor(opts: { home?: string } = {}): DoctorCheck[] {
       ok: false,
       message: `registry invalid: ${err instanceof Error ? err.message : String(err)}`,
     });
+  }
+
+  if (workstation) {
+    const cfgFile = configPath(opts.home);
+    checks.push({
+      id: "adh-config",
+      ok: fs.existsSync(cfgFile),
+      message: fs.existsSync(cfgFile)
+        ? `config: ${cfgFile}`
+        : `config missing (run: adh setup): ${cfgFile}`,
+    });
+    if (fs.existsSync(cfgFile)) {
+      try {
+        const cfg = loadConfig(opts);
+        checks.push({
+          id: "adh-config-valid",
+          ok: true,
+          message: `engram.enabled=${cfg.engram.enabled} mcp.adh_enabled=${cfg.mcp.adh_enabled} writes=${cfg.mcp.writes}`,
+        });
+      } catch (err) {
+        checks.push({
+          id: "adh-config-valid",
+          ok: false,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }
+
+    const runtime = inspectRuntimeSetup({ home: opts.home });
+    checks.push(...runtime.checks);
   }
 
   return checks;

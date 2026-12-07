@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adh.local/schemas/config.schema.json",
+  "title": "ADH Global Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "engram", "mcp"],
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "engram": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "binary": { "type": ["string", "null"] },
+        "data_dir": { "type": ["string", "null"] }
+      }
+    },
+    "mcp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["adh_enabled", "writes"],
+      "properties": {
+        "adh_enabled": { "type": "boolean" },
+        "writes": { "type": "boolean" },
+        "cursor_mcp_path": { "type": ["string", "null"] },
+        "server_name": { "type": "string" }
+      }
+    }
+  }
+}
