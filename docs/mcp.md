@@ -41,6 +41,9 @@ npx tsx src/cli.ts mcp serve --writes
 - `harness_story_get`
 - `harness_workflow_status`
 - `harness_memory_status`
+- `harness_memory_search`
+- `harness_memory_context`
+- `harness_memory_doctor`
 - `harness_validation_run`
 
 ## Write tools (require `--writes` / `ADH_MCP_WRITES=1`)
@@ -55,6 +58,7 @@ npx tsx src/cli.ts mcp serve --writes
 - `harness_session_end`
 - `harness_improve_propose`
 - `harness_improve_convert`
+- `harness_memory_save`
 
 Still denied by policy: push, merge, deploy, arbitrary shell.
 All writes go through the same core functions as the CLI (same gates).

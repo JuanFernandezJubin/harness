@@ -42,4 +42,6 @@ Global registry defaults to `~/.adh/projects.yml` (override with `ADH_HOME` or `
 - **Phase 7 (partial):** `adh git status` and `adh git feature` from `origin/staging` (optional worktree).
 - **Phase 8:** `adh metrics`, `adh recover status`, `adh improve propose|list|convert`, ops doc.
 
-Pending: richer MCP write permissions, full agent runtime delegation, PR promotion policy automation.
+- **Engram:** CLI-backed search/save/context/doctor, project-scoped filtering, session hooks. See `docs/memory.md`.
+
+Pending: full agent runtime delegation, PR promotion policy automation.

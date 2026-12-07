@@ -1,9 +1,15 @@
 import fs from "node:fs";
 import path from "node:path";
-import { writeAtomic } from "./fsutil.js";
-import { ensureDir } from "./paths.js";
 import { buildContextPack } from "./context.js";
-import { getMemoryStatus } from "./memory.js";
+import { writeAtomic } from "./fsutil.js";
+import {
+  buildSessionMemorySummary,
+  getMemoryContext,
+  getMemoryStatus,
+  saveMemory,
+  type MemoryHit,
+} from "./memory.js";
+import { ensureDir } from "./paths.js";
 import { resolveProjectPath } from "./story.js";
 
 export interface SessionRecord {
@@ -16,6 +22,8 @@ export interface SessionRecord {
   ended_at?: string | null;
   status: "open" | "closed";
   memory_mode: string;
+  memory_hits?: Array<{ id: number | null; title: string; type: string }>;
+  memory_saved?: boolean;
   context_roles: string[];
   notes?: string;
   summary?: string;
@@ -37,9 +45,23 @@ function nextSessionId(projectPath: string): string {
   return `SES-${stamp}`;
 }
 
+function compactHits(hits: MemoryHit[]) {
+  return hits.slice(0, 8).map((h) => ({
+    id: h.id,
+    title: h.title,
+    type: h.type,
+  }));
+}
+
 export function startSession(
   projectId: string,
-  opts: { home?: string; task?: string; storyId?: string; notes?: string } = {},
+  opts: {
+    home?: string;
+    task?: string;
+    storyId?: string;
+    notes?: string;
+    memoryQuery?: string;
+  } = {},
 ): SessionRecord {
   const root = resolveProjectPath(projectId, opts);
   const pack = buildContextPack(projectId, {
@@ -48,6 +70,14 @@ export function startSession(
     storyId: opts.storyId,
   });
   const memory = getMemoryStatus();
+  const query =
+    opts.memoryQuery ||
+    [opts.storyId, opts.task, projectId].filter(Boolean).join(" ");
+  const memCtx =
+    memory.mode === "engram"
+      ? getMemoryContext(projectId, { query })
+      : { hits: [] as MemoryHit[], mode: memory.mode };
+
   const session: SessionRecord = {
     schema_version: "1.0",
     session_id: nextSessionId(root),
@@ -58,6 +88,7 @@ export function startSession(
     ended_at: null,
     status: "open",
     memory_mode: memory.mode,
+    memory_hits: compactHits(memCtx.hits),
     context_roles: pack.documents.map((d) => d.role),
     notes: opts.notes,
   };
@@ -67,7 +98,7 @@ export function startSession(
   );
 
   const progress = path.join(root, "progress", "current.md");
-  const line = `\n- Session ${session.session_id} opened (${session.task}${session.story_id ? ` / ${session.story_id}` : ""}) at ${session.started_at}\n`;
+  const line = `\n- Session ${session.session_id} opened (${session.task}${session.story_id ? ` / ${session.story_id}` : ""}) at ${session.started_at} memory=${session.memory_mode} hits=${session.memory_hits?.length ?? 0}\n`;
   if (fs.existsSync(progress)) fs.appendFileSync(progress, line, "utf8");
 
   return session;
@@ -80,6 +111,7 @@ export function endSession(
     home?: string;
     summary?: string;
     openStories?: string[];
+    saveMemory?: boolean;
   } = {},
 ): SessionRecord {
   const root = resolveProjectPath(projectId, opts);
@@ -95,10 +127,26 @@ export function endSession(
   session.ended_at = new Date().toISOString();
   session.summary = opts.summary ?? session.summary;
   session.open_stories = opts.openStories ?? session.open_stories;
+
+  const shouldSave = opts.saveMemory !== false;
+  if (shouldSave) {
+    const saved = saveMemory(
+      buildSessionMemorySummary({
+        project_id: projectId,
+        session_id: session.session_id,
+        summary: session.summary,
+        open_stories: session.open_stories,
+        documents: session.context_roles,
+      }),
+    );
+    session.memory_saved = saved.ok;
+    session.memory_mode = saved.mode;
+  }
+
   writeAtomic(file, `${JSON.stringify(session, null, 2)}\n`);
 
   const progress = path.join(root, "progress", "current.md");
-  const line = `\n- Session ${session.session_id} closed at ${session.ended_at}: ${session.summary ?? ""}\n`;
+  const line = `\n- Session ${session.session_id} closed at ${session.ended_at}: ${session.summary ?? ""} (memory_saved=${session.memory_saved ?? false})\n`;
   if (fs.existsSync(progress)) fs.appendFileSync(progress, line, "utf8");
   return session;
 }

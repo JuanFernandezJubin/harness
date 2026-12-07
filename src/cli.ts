@@ -3,7 +3,14 @@ import fs from "node:fs";
 import { bootstrapProject } from "./bootstrap.js";
 import { buildContextPack, buildProjectContext } from "./context.js";
 import { runDoctor } from "./doctor.js";
-import { getMemoryStatus } from "./memory.js";
+import {
+  getMemoryContext,
+  getMemoryStatus,
+  memoryDoctor,
+  saveMemory,
+  searchMemory,
+  type MemoryType,
+} from "./memory.js";
 import { adhHome, registryPath } from "./paths.js";
 import {
   addProject,
@@ -47,6 +54,10 @@ function usage(): never {
 Usage:
   adh doctor [--home <path>] [--json]
   adh memory status [--json]
+  adh memory search <project-id> --query <text> [--limit N] [--type <t>] [--json]
+  adh memory context <project-id> [--query <text>] [--json]
+  adh memory save <project-id> --title <t> --content <text> [--type <t>] [--topic <key>] [--json]
+  adh memory doctor [project-id] [--json]
   adh init [--home <path>] [--json]
 
   adh project list|show|add|init|status ...
@@ -112,11 +123,98 @@ async function main(): Promise<void> {
     process.exit(ok ? 0 : 2);
   }
 
-  if (cmd === "memory" && argv[1] === "status") {
-    const status = getMemoryStatus();
-    if (asJson) printJson(status);
-    else process.stdout.write(`${status.mode}: ${status.details}\n`);
-    return;
+  if (cmd === "memory") {
+    const sub = argv[1];
+    if (sub === "status") {
+      const status = getMemoryStatus();
+      if (asJson) printJson(status);
+      else process.stdout.write(`${status.mode}: ${status.details}\n`);
+      return;
+    }
+    if (sub === "search") {
+      const projectId = argv[2];
+      const query = flagValue(argv, "--query");
+      if (!projectId || !query) fail("memory search requires <project-id> --query <text>");
+      try {
+        const result = searchMemory(projectId, query, {
+          limit: Number(flagValue(argv, "--limit") ?? "10"),
+          type: flagValue(argv, "--type"),
+        });
+        if (asJson) printJson(result);
+        else if (!result.hits.length) {
+          process.stdout.write(
+            result.degraded_reason
+              ? `degraded: ${result.degraded_reason}\n`
+              : "(no hits)\n",
+          );
+        } else {
+          for (const hit of result.hits) {
+            process.stdout.write(
+              `#${hit.id}\t${hit.type}\t${hit.title}\tproject=${hit.project}\n`,
+            );
+          }
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "context") {
+      const projectId = argv[2];
+      if (!projectId) fail("project id required");
+      try {
+        const result = getMemoryContext(projectId, {
+          query: flagValue(argv, "--query"),
+        });
+        if (asJson) printJson(result);
+        else {
+          process.stdout.write(`mode=${result.mode} hits=${result.hits.length}\n`);
+          process.stdout.write(`${result.note}\n`);
+          for (const hit of result.hits) {
+            process.stdout.write(`- #${hit.id} ${hit.title}\n`);
+          }
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "save") {
+      const projectId = argv[2];
+      const title = flagValue(argv, "--title");
+      const content = flagValue(argv, "--content");
+      if (!projectId || !title || !content) {
+        fail("memory save requires <project-id> --title --content");
+      }
+      try {
+        const result = saveMemory({
+          project_id: projectId,
+          title,
+          content,
+          type: (flagValue(argv, "--type") as MemoryType | undefined) ?? "manual",
+          topic_key: flagValue(argv, "--topic"),
+        });
+        if (asJson) printJson(result);
+        else {
+          process.stdout.write(
+            result.ok
+              ? `saved '${result.title}' to project ${result.project_id}\n`
+              : `not saved (${result.degraded_reason ?? result.output})\n`,
+          );
+        }
+        process.exit(result.ok ? 0 : 2);
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+    }
+    if (sub === "doctor") {
+      const projectId = argv[2];
+      const result = memoryDoctor(projectId);
+      if (asJson) printJson(result);
+      else process.stdout.write(`${result.output || result.degraded_reason || ""}\n`);
+      process.exit(result.ok ? 0 : 2);
+    }
+    usage();
   }
 
   if (cmd === "init") {

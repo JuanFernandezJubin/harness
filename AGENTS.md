@@ -144,8 +144,9 @@ El harness puede preparar la decisión; no inventar que ya fue aprobada.
 ## Memoria e informes
 
 - Decisiones, hallazgos y reportes durables van al repo (`docs/`, `reports/`, story JSON).
-- Engram (u otra memoria MCP) es auxiliar.
-- Al cerrar sesión: actualizar `progress/current.md` y el estado de la historia.
+- Engram es auxiliar vía CLI (`adh memory search|save|context`); siempre filtrar por `project_id`.
+- Si el repo y Engram discrepan, gana el repo. Detalle: `docs/memory.md`.
+- Al cerrar sesión: actualizar `progress/current.md`, estado de la historia; `session end` también guarda resumen auxiliar en Engram.
 
 ## Auto-mejora de este harness
 

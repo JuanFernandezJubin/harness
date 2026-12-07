@@ -6,7 +6,13 @@ import {
   convertProposalToStory,
   proposeImprovements,
 } from "./improve.js";
-import { getMemoryStatus } from "./memory.js";
+import {
+  getMemoryContext,
+  getMemoryStatus,
+  memoryDoctor,
+  saveMemory,
+  searchMemory,
+} from "./memory.js";
 import {
   assertWriteAllowed,
   resolveMcpPolicy,
@@ -138,6 +144,83 @@ export function createAdhMcpServer(opts: {
     "harness_memory_status",
     { description: "Engram availability / degraded mode", inputSchema: {} },
     async () => text(getMemoryStatus()),
+  );
+
+  server.registerTool(
+    "harness_memory_search",
+    {
+      description:
+        "Search Engram memories for one project_id (strict project filter; repo wins on conflicts)",
+      inputSchema: {
+        project_id: z.string(),
+        query: z.string(),
+        limit: z.number().optional(),
+        type: z.string().optional(),
+      },
+    },
+    async ({ project_id, query, limit, type }) =>
+      text(searchMemory(project_id, query, { limit, type })),
+  );
+
+  server.registerTool(
+    "harness_memory_context",
+    {
+      description: "Load project-scoped Engram context pack for session start",
+      inputSchema: {
+        project_id: z.string(),
+        query: z.string().optional(),
+      },
+    },
+    async ({ project_id, query }) =>
+      text(getMemoryContext(project_id, { query })),
+  );
+
+  server.registerTool(
+    "harness_memory_doctor",
+    {
+      description: "Run Engram doctor diagnostics (JSON from CLI when available)",
+      inputSchema: {
+        project_id: z.string().optional(),
+      },
+    },
+    async ({ project_id }) => text(memoryDoctor(project_id)),
+  );
+
+  server.registerTool(
+    "harness_memory_save",
+    {
+      description:
+        "Save a project-scoped Engram observation (write). Requires --writes.",
+      inputSchema: {
+        project_id: z.string(),
+        title: z.string(),
+        content: z.string(),
+        type: z
+          .enum([
+            "decision",
+            "architecture",
+            "bugfix",
+            "pattern",
+            "config",
+            "discovery",
+            "learning",
+            "manual",
+          ])
+          .optional(),
+        topic_key: z.string().optional(),
+      },
+    },
+    async ({ project_id, title, content, type, topic_key }) =>
+      wrapWrite(policy, "harness_memory_save", () =>
+        saveMemory({
+          project_id,
+          title,
+          content,
+          type,
+          topic_key,
+          scope: "project",
+        }),
+      ),
   );
 
   server.registerTool(
