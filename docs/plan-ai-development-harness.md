@@ -240,19 +240,19 @@ defaults:
     require_independent_review: true
 
 projects:
-  - id: cooperative-marketplace
-    name: "Marketplace Cooperativo"
-    description: "Plataforma para cooperativas y productores independientes."
-    path: "/ruta/local/marketplace"
+  - id: sample-api
+    name: "Sample API"
+    description: "Ejemplo de proyecto API registrado en el harness."
+    path: "/ruta/local/sample-api"
     repository: null
     default_branch: development
     config_file: ".harness/project.yml"
     enabled: true
 
-  - id: dungeon-hunters
-    name: "Dungeon Hunters"
-    description: "MMORPG de extracción en etapa de preproducción."
-    path: "/ruta/local/dungeon-hunters"
+  - id: sample-web
+    name: "Sample Web"
+    description: "Ejemplo de proyecto web registrado en el harness."
+    path: "/ruta/local/sample-web"
     repository: null
     default_branch: development
     config_file: ".harness/project.yml"
@@ -602,9 +602,9 @@ Usar el formato:
 
 > Como [tipo de usuario], quiero [hacer algo] para [beneficio].
 
-Ejemplo para el marketplace cooperativo:
+Ejemplo genérico:
 
-> Como productor independiente, quiero publicar un producto con su precio y disponibilidad para ofrecerlo a compradores.
+> Como usuario autenticado, quiero guardar una búsqueda para reutilizarla después.
 
 La historia debe ser comprensible para producto y usuario final, centrada en una necesidad o beneficio, pequeña, entregable y verificable.
 
@@ -677,9 +677,9 @@ Cada historia debe validarse contra un JSON Schema versionado. Ejemplo:
 {
   "schema_version": "1.0",
   "id": "US-0001",
-  "project_id": "cooperative-marketplace",
-  "title": "Publicar un producto",
-  "user_story": "Como productor independiente, quiero publicar un producto con su precio y disponibilidad para ofrecerlo a compradores.",
+  "project_id": "sample-web",
+  "title": "Guardar una búsqueda",
+  "user_story": "Como usuario autenticado, quiero guardar una búsqueda para reutilizarla después.",
   "status": "pending",
   "priority": "high",
   "created_at": "2026-12-06T12:00:00Z",
@@ -690,29 +690,29 @@ Cada historia debe validarse contra un JSON Schema versionado. Ejemplo:
   "acceptance_criteria": [
     {
       "id": "AC-1",
-      "given": "El productor inició sesión y tiene permiso para publicar",
-      "when": "Completa los datos requeridos y confirma la publicación",
-      "then": "El producto queda publicado y visible según las reglas del catálogo",
+      "given": "El usuario inició sesión y tiene una búsqueda activa",
+      "when": "Confirma guardar la búsqueda con un nombre",
+      "then": "La búsqueda queda disponible en su lista de búsquedas guardadas",
       "required": true
     },
     {
       "id": "AC-2",
-      "given": "El productor intenta publicar sin precio",
+      "given": "El usuario intenta guardar sin nombre",
       "when": "Confirma el formulario",
-      "then": "El sistema informa el error y no crea la publicación",
+      "then": "El sistema informa el error y no crea la búsqueda guardada",
       "required": true
     }
   ],
   "scope": {
     "included": [
-      "Formulario de publicación",
-      "Persistencia del producto",
-      "Validaciones de negocio",
-      "Confirmación visible al productor"
+      "Formulario para nombrar la búsqueda",
+      "Persistencia de la búsqueda",
+      "Validaciones básicas",
+      "Confirmación visible al usuario"
     ],
     "excluded": [
-      "Edición de productos",
-      "Gestión avanzada de inventario"
+      "Compartir búsquedas",
+      "Sincronización multi-dispositivo"
     ]
   },
   "implementation": {
@@ -1080,37 +1080,7 @@ Al reiniciar:
 
 ---
 
-## 17. Primer proyecto administrado: marketplace cooperativo
-
-El primer proyecto será una plataforma similar a un marketplace para cooperativas y productores independientes. El objetivo es que pequeños productores con huertas o tierras puedan encontrar canales para posicionar sus productos y acceder a herramientas que faciliten su organización y cooperativización.
-
-El harness debe tratar esta información únicamente como **brief inicial**, no como arquitectura o alcance cerrado.
-
-El usuario prevé que el MVP necesite:
-- Frontend.
-- Backend.
-- Base de datos.
-- Redis.
-- Docker Compose.
-- Contenedores independientes del proveedor cloud.
-
-No elegir todavía framework, lenguaje, proveedor, modelo de datos ni arquitectura definitiva. El harness debe conducir una fase de discovery e investigación para determinar:
-- Actores y roles: productores, cooperativas, compradores, administradores y otros que surjan de la investigación.
-- Necesidades y problemas prioritarios.
-- Propuesta de valor y alcance del MVP.
-- Catálogo, publicaciones, disponibilidad y pedidos, si se validan como necesarios.
-- Cómo se entiende la cooperativización dentro del producto.
-- Requisitos de confianza, reputación, pagos, logística y trazabilidad.
-- Requisitos legales y operativos que deban investigarse.
-- Modelo de permisos y multi-tenancy, si corresponde.
-- Requisitos no funcionales y evolución esperada.
-- Arquitectura, stack y despliegue portable.
-
-El resultado inicial esperado es un **Project Brief + mapa de incertidumbres + roadmap de investigación + backlog inicial de historias**, no una implementación apresurada ni una especificación exhaustiva de todo el producto.
-
----
-
-## 18. Fases de implementación del harness
+## 17. Fases de implementación del harness
 
 Construir por etapas. No intentar entregar un sistema multiagente autónomo completo en la primera iteración.
 
@@ -1208,19 +1178,7 @@ Construir por etapas. No intentar entregar un sistema multiagente autónomo comp
 
 **Gate:** ejecutar tareas aisladas sin pisar cambios ajenos ni perder trabajo local.
 
-### Fase 8 — Primer proyecto real
-
-- Registrar marketplace cooperativo.
-- Ejecutar discovery.
-- Investigar el dominio y el problema.
-- Producir Project Brief breve, mapa de incertidumbres y roadmap de aprendizaje.
-- Construir y priorizar el backlog inicial de historias de usuario.
-- Aprobar alcance y decisiones relevantes.
-- Seleccionar historias pequeñas y entregar vertical slices del MVP.
-
-**Gate:** el harness demuestra que puede iniciar un proyecto nuevo sin imponerle una arquitectura prematura.
-
-### Fase 9 — Auto-mejora y robustez
+### Fase 8 — Auto-mejora y robustez
 
 - Métricas de fallos y bloqueos.
 - Propuestas de mejora.
@@ -1230,7 +1188,7 @@ Construir por etapas. No intentar entregar un sistema multiagente autónomo comp
 
 ---
 
-## 19. Criterios de aceptación globales
+## 18. Criterios de aceptación globales
 
 El harness no se considera MVP hasta que cumpla todos estos puntos:
 
@@ -1262,7 +1220,7 @@ El harness no se considera MVP hasta que cumpla todos estos puntos:
 
 ---
 
-## 20. Decisiones que Cursor debe presentar antes de implementar
+## 19. Decisiones que Cursor debe presentar antes de implementar
 
 En la Fase 0, entregar una propuesta con respuestas y evidencia para estas preguntas:
 
@@ -1291,7 +1249,7 @@ No marcar una decisión como `approved` sin confirmación del usuario.
 
 ---
 
-## 21. Instrucciones finales para el agente de Cursor
+## 20. Instrucciones finales para el agente de Cursor
 
 Actúa como **Tech Lead / Harness Architect** para construir este sistema.
 

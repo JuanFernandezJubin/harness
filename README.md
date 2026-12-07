@@ -41,4 +41,4 @@ Global registry defaults to `~/.adh/projects.yml` (override with `ADH_HOME` or `
 
 - **Phase 7 (partial):** `adh git status` and `adh git feature` from `origin/staging` (optional worktree).
 
-Pending: richer MCP write permissions, PR promotion policy automation, marketplace bootstrap (Phase 8).
+Pending: richer MCP write permissions, PR promotion policy automation, harness self-improvement metrics.
