@@ -40,5 +40,6 @@ Global registry defaults to `~/.adh/projects.yml` (override with `ADH_HOME` or `
 - **Phase 6 (partial):** `adh mcp serve` with read/validate tools. See `docs/mcp.md`.
 
 - **Phase 7 (partial):** `adh git status` and `adh git feature` from `origin/staging` (optional worktree).
+- **Phase 8:** `adh metrics`, `adh recover status`, `adh improve propose|list|convert`, ops doc.
 
-Pending: richer MCP write permissions, PR promotion policy automation, harness self-improvement metrics.
+Pending: richer MCP write permissions, full agent runtime delegation, PR promotion policy automation.

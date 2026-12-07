@@ -27,7 +27,14 @@ import {
 import type { Priority, StoryStatus } from "./types.js";
 import { runValidation } from "./validate.js";
 import { createFeatureBranch, inspectGit } from "./gitops.js";
+import {
+  convertProposalToStory,
+  listProposals,
+  proposeImprovements,
+} from "./improve.js";
+import { collectMetrics } from "./metrics.js";
 import { serveMcp } from "./mcp.js";
+import { inspectRecovery } from "./recover.js";
 import { getWorkflowStatus, prepareAssistedWork } from "./workflow.js";
 
 function printJson(data: unknown): void {
@@ -57,6 +64,11 @@ Usage:
   adh mcp serve [--home <path>]
   adh git status <project-id> [--home] [--json]
   adh git feature <project-id> --name <feature/x> [--worktree <path>] [--home] [--json]
+  adh metrics <project-id> [--stale-hours <n>] [--home] [--json]
+  adh recover status <project-id> [--stale-hours <n>] [--home] [--json]
+  adh improve propose <project-id> [--stale-hours <n>] [--home] [--json]
+  adh improve list <project-id> [--home] [--json]
+  adh improve convert <project-id> <imp-id> [--home] [--json]
 
 Env:
   ADH_HOME   Override global config directory (default: ~/.adh)
@@ -503,6 +515,107 @@ async function main(): Promise<void> {
   if (cmd === "mcp" && argv[1] === "serve") {
     await serveMcp({ home });
     return;
+  }
+
+  if (cmd === "metrics") {
+    const projectId = argv[1];
+    if (!projectId) fail("project id required");
+    const staleHours = Number(flagValue(argv, "--stale-hours") ?? "24");
+    try {
+      const metrics = collectMetrics(projectId, { home, staleHours });
+      if (asJson) printJson(metrics);
+      else {
+        process.stdout.write(`project: ${metrics.project_id}\n`);
+        process.stdout.write(`stories: ${metrics.stories.total}\n`);
+        process.stdout.write(
+          `validations: passed=${metrics.validations.passed} failed=${metrics.validations.failed}\n`,
+        );
+        for (const signal of metrics.signals) process.stdout.write(`- ${signal}\n`);
+      }
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
+    return;
+  }
+
+  if (cmd === "recover" && argv[1] === "status") {
+    const projectId = argv[2];
+    if (!projectId) fail("project id required");
+    const staleHours = Number(flagValue(argv, "--stale-hours") ?? "24");
+    try {
+      const report = inspectRecovery(projectId, { home, staleHours });
+      if (asJson) printJson(report);
+      else {
+        process.stdout.write(`${report.note}\n`);
+        if (!report.items.length) process.stdout.write("(nothing to recover)\n");
+        for (const item of report.items) {
+          process.stdout.write(`[${item.kind}] ${item.id}: ${item.detail}\n  -> ${item.recommended}\n`);
+        }
+      }
+    } catch (err) {
+      fail(err instanceof Error ? err.message : String(err));
+    }
+    return;
+  }
+
+  if (cmd === "improve") {
+    const sub = argv[1];
+    if (sub === "propose") {
+      const projectId = argv[2];
+      if (!projectId) fail("project id required");
+      const staleHours = Number(flagValue(argv, "--stale-hours") ?? "24");
+      try {
+        const result = proposeImprovements(projectId, { home, staleHours });
+        if (asJson) printJson(result);
+        else if (!result.proposals.length) {
+          process.stdout.write("no improvement proposals from current signals\n");
+        } else {
+          for (const p of result.proposals) {
+            process.stdout.write(`${p.id}\t${p.title}\n`);
+          }
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "list") {
+      const projectId = argv[2];
+      if (!projectId) fail("project id required");
+      try {
+        const proposals = listProposals(projectId, { home });
+        if (asJson) printJson({ proposals });
+        else if (!proposals.length) process.stdout.write("(no proposals)\n");
+        else {
+          for (const p of proposals) {
+            process.stdout.write(`${p.id}\t${p.status}\t${p.title}\t${p.story_id ?? "-"}\n`);
+          }
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    if (sub === "convert") {
+      const projectId = argv[2];
+      const proposalId = argv[3];
+      if (!projectId || !proposalId) {
+        fail("improve convert requires <project-id> <imp-id>");
+      }
+      try {
+        const result = convertProposalToStory(projectId, proposalId, { home });
+        if (asJson) printJson(result);
+        else {
+          process.stdout.write(
+            `converted ${result.proposal.id} -> ${result.story.id}\n`,
+          );
+        }
+      } catch (err) {
+        fail(err instanceof Error ? err.message : String(err));
+      }
+      return;
+    }
+    usage();
   }
 
   if (cmd === "git") {

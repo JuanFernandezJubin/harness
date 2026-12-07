@@ -149,14 +149,24 @@ El harness puede preparar la decisión; no inventar que ya fue aprobada.
 
 ## Auto-mejora de este harness
 
-1. Crear o claim una historia de mejora de este repo.
-2. Si hay incertidumbre real, triage `research` primero; si no, `implementation`.
-3. Agregar test que falle o fije el contrato.
-4. Implementar el slice mínimo.
-5. Correr validaciones reales.
-6. Review independiente (otra pasada / otro agente).
-7. Pedir aprobación humana si toca políticas, seguridad o contratos públicos.
-8. Integrar solo después de eso.
+```bash
+npx tsx src/cli.ts metrics adh
+npx tsx src/cli.ts recover status adh
+npx tsx src/cli.ts improve propose adh
+npx tsx src/cli.ts improve convert adh IMP-XXXX
+```
+
+1. Revisar señales (`metrics` / `recover`) y propuestas (`improve`).
+2. Convertir una propuesta a historia o crear/claim una historia de mejora.
+3. Si hay incertidumbre real, triage `research` primero; si no, `implementation`.
+4. Agregar test que falle o fije el contrato.
+5. Implementar el slice mínimo.
+6. Correr validaciones reales.
+7. Review independiente (otra pasada / otro agente).
+8. Pedir aprobación humana si toca políticas, seguridad o contratos públicos.
+9. Integrar solo después de eso.
+
+Ops: `docs/operations.md`.
 
 Prohibido: debilitar validadores para hacerse pasar; borrar evidencia de fallos; autoaprobar implementación propia.
 
