@@ -1,7 +1,12 @@
 # ADH MCP server
 
 ```bash
+# read-only (default)
 npx tsx src/cli.ts mcp serve
+
+# enable write tools
+npx tsx src/cli.ts mcp serve --writes
+# or: ADH_MCP_WRITES=1 npx tsx src/cli.ts mcp serve
 ```
 
 ## Cursor config example
@@ -11,7 +16,13 @@ npx tsx src/cli.ts mcp serve
   "mcpServers": {
     "adh": {
       "command": "npx",
-      "args": ["tsx", "/absolute/path/to/harness/src/cli.ts", "mcp", "serve"],
+      "args": [
+        "tsx",
+        "/absolute/path/to/harness/src/cli.ts",
+        "mcp",
+        "serve",
+        "--writes"
+      ],
       "env": {
         "ADH_HOME": "/home/YOU/.adh"
       }
@@ -20,7 +31,7 @@ npx tsx src/cli.ts mcp serve
 }
 ```
 
-## Tools (initial)
+## Read tools
 
 - `harness_project_list`
 - `harness_project_show`
@@ -32,4 +43,18 @@ npx tsx src/cli.ts mcp serve
 - `harness_memory_status`
 - `harness_validation_run`
 
-Mutating story claim/transition tools are intentionally limited in this first MCP slice; use the CLI for writes until permissions are hardened.
+## Write tools (require `--writes` / `ADH_MCP_WRITES=1`)
+
+- `harness_story_create`
+- `harness_story_claim`
+- `harness_story_transition`
+- `harness_story_report`
+- `harness_story_blocker`
+- `harness_story_review`
+- `harness_session_start`
+- `harness_session_end`
+- `harness_improve_propose`
+- `harness_improve_convert`
+
+Still denied by policy: push, merge, deploy, arbitrary shell.
+All writes go through the same core functions as the CLI (same gates).

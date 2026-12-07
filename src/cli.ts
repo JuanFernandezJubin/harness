@@ -61,7 +61,7 @@ Usage:
   adh validate <project-id> [--profile <name>] [--story <id>] [--dry-run] [--home] [--json]
   adh workflow status <project-id> [--home] [--json]
   adh workflow prepare <project-id> <story-id> [--task <t>] [--home] [--json]
-  adh mcp serve [--home <path>]
+  adh mcp serve [--writes] [--home <path>]
   adh git status <project-id> [--home] [--json]
   adh git feature <project-id> --name <feature/x> [--worktree <path>] [--home] [--json]
   adh metrics <project-id> [--stale-hours <n>] [--home] [--json]
@@ -513,7 +513,7 @@ async function main(): Promise<void> {
   }
 
   if (cmd === "mcp" && argv[1] === "serve") {
-    await serveMcp({ home });
+    await serveMcp({ home, writes: hasFlag(argv, "--writes") });
     return;
   }
 
