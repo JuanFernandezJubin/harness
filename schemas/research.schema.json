@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adh.local/schemas/research.schema.json",
+  "title": "ADH Research Report Metadata",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "id", "project_id", "question", "status", "created_at"],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "id": { "type": "string", "minLength": 1 },
+    "project_id": { "type": "string", "minLength": 1 },
+    "story_id": { "type": ["string", "null"] },
+    "question": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "reviewed", "accepted", "obsolete"]
+    },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" },
+    "owner": { "type": ["string", "null"] },
+    "report_path": { "type": "string" },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["title"],
+        "properties": {
+          "title": { "type": "string" },
+          "url": { "type": "string" },
+          "accessed_at": { "type": "string" },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "conclusion": { "type": ["string", "null"] }
+  }
+}

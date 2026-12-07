@@ -1,0 +1,29 @@
+{
+  "name": "adh",
+  "version": "0.1.0",
+  "description": "AI Development Harness — local-first multi-agent development tooling",
+  "type": "module",
+  "bin": {
+    "adh": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/cli.ts",
+    "adh": "tsx src/cli.ts",
+    "test": "tsx --test test/schema.test.ts test/registry-bootstrap.test.ts test/story.test.ts",
+    "doctor": "tsx src/cli.ts doctor"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

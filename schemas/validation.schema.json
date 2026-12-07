@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adh.local/schemas/validation.schema.json",
+  "title": "ADH Validation Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "validation_id",
+    "task_id",
+    "category",
+    "description",
+    "status",
+    "passes",
+    "steps"
+  ],
+  "properties": {
+    "schema_version": { "type": "string" },
+    "validation_id": { "type": "string", "minLength": 1 },
+    "task_id": { "type": "string", "minLength": 1 },
+    "category": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": ["passed", "failed", "blocked", "not_run", "skipped"]
+    },
+    "passes": { "type": "boolean" },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "description", "status"],
+        "properties": {
+          "id": { "type": "string" },
+          "description": { "type": "string" },
+          "status": {
+            "type": "string",
+            "enum": ["passed", "failed", "blocked", "not_run", "skipped"]
+          },
+          "command": { "type": "string" },
+          "exit_code": { "type": ["integer", "null"] },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "commit": { "type": "string" },
+        "branch": { "type": "string" },
+        "runtime": { "type": "string" }
+      }
+    },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" },
+    "report_path": { "type": "string" }
+  }
+}

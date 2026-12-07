@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://adh.local/schemas/project.schema.json",
+  "title": "ADH Project Config",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["schema_version", "id", "name"],
+  "properties": {
+    "schema_version": { "type": "string", "minLength": 1 },
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$"
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "stack": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "package_manager": { "type": ["string", "null"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "docs": { "type": "string" },
+        "backlog": { "type": "string" },
+        "reports": { "type": "string" },
+        "source": { "type": ["string", "null"] },
+        "tests": { "type": ["string", "null"] }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "profiles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "extends": { "type": "string" },
+              "checks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "command"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "command": { "type": "string" },
+                    "required": { "type": "boolean" }
+                  }
+                }
+              },
+              "additional": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "command"],
+                  "properties": {
+                    "id": { "type": "string" },
+                    "command": { "type": "string" },
+                    "required": { "type": "boolean" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "branch_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "production": { "type": "string" },
+        "staging": { "type": "string" },
+        "development": { "type": "string" },
+        "feature_base": { "type": "string" },
+        "feature_branch_prefix": { "type": "string" },
+        "bugfix_branch_prefix": { "type": "string" }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "exclude": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}
